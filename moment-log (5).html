@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Regulated">
+<title>Regulated — Moment Log</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f9f8f6;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9a9a96;
+    --accent: #2389d6;
+    --accent-light: #e2f0fc;
+    --accent-text: #1a6cab;
+    --success: #4a9b6e;
+    --success-bg: #e7f3ea;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --surface: #26262a;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.18);
+      --text: #f0efea;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6a6a66;
+      --accent: #4fb3f0;
+      --accent-light: #1c3a4f;
+      --accent-text: #7cc8f5;
+      --success: #6fc492;
+      --success-bg: #1a3324;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: env(safe-area-inset-top, 16px) 0 calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 0 16px; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .tab-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    background: var(--surface);
+    border-top: 0.5px solid var(--border);
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+    z-index: 10;
+  }
+
+  .tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  .tab-btn .tab-icon { font-size: 20px; line-height: 1; }
+  .tab-btn.active { color: var(--accent); }
+
+  .install-banner {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    display: none;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    padding: 12px;
+    z-index: 20;
+    transform: translateY(8px);
+    opacity: 0;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .install-banner.visible { display: flex; transform: translateY(0); opacity: 1; }
+
+  .install-banner-text { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .install-banner-text strong { font-size: 13.5px; color: var(--text); }
+  .install-banner-text span { font-size: 12px; color: var(--text-secondary); }
+
+  .install-banner-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .install-banner-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .install-banner-btn:active { opacity: 0.8; }
+  .install-banner-dismiss {
+    background: none;
+    border: none;
+    color: var(--text-tertiary);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 6px;
+  }
+
+  .desktop-banner {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 10px 16px;
+    text-align: center;
+  }
+  .desktop-banner.visible { display: flex; }
+  .desktop-banner-dismiss {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px 4px;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+  .desktop-banner-dismiss:active { opacity: 1; }
+
+  header { padding: 20px 0 16px; border-bottom: 0.5px solid var(--border); margin-bottom: 20px; }
+  header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  header p { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+
+  .brand-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+    margin: 0;
+  }
+  .beta-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    padding: 2px 8px;
+    margin-top: 4px;
+  }
+  .brand-subtitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: #bac416;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-top: 1px !important;
+  }
+  .header-tagline {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 8px !important;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  .mood-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .mood-emoji { font-size: 26px; width: 34px; text-align: center; }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border-strong);
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+
+  .mood-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+  .mood-meta span:last-child { color: var(--text); font-weight: 500; }
+
+  textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--bg);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    height: 80px;
+    resize: none;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  textarea::placeholder { color: var(--text-tertiary); }
+
+  .tag-section { margin-bottom: 14px; }
+
+  .tag-group {
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .tag-group-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--bg);
+    color: var(--text);
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .tag-group-header:active { opacity: 0.8; }
+
+  .tag-group-header-left { display: flex; align-items: center; gap: 8px; }
+
+  .tag-group-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .tag-group-dot.vuln { background: #c9a35f; }
+  .tag-group-dot.trigger { background: #c97f7f; }
+  .tag-group-dot.positive { background: var(--success); }
+
+  .tag-group-count {
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    border-radius: 10px;
+    padding: 1px 7px;
+    min-width: 16px;
+    text-align: center;
+  }
+
+  .tag-group-chevron {
+    color: var(--text-tertiary);
+    font-size: 12px;
+    transition: transform 0.15s;
+  }
+  .tag-group.open .tag-group-chevron { transform: rotate(180deg); }
+
+  .tag-grid {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px;
+  }
+  .tag-group.open .tag-grid { display: flex; }
+
+  .tag-chip {
+    font-size: 12.5px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .tag-chip:active { opacity: 0.7; }
+
+  .tag-chip.vuln.active {
+    background: #f5e9d3;
+    color: #7a5a1f;
+    border-color: #c9a35f;
+  }
+  .tag-chip.trigger.active {
+    background: #f3dede;
+    color: #8a3f3f;
+    border-color: #c97f7f;
+  }
+  .tag-chip.positive.active {
+    background: var(--success-bg);
+    color: var(--success);
+    border-color: var(--success);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .tag-chip.vuln.active { background: #3a2f1a; color: #e8c989; border-color: #8a6a35; }
+    .tag-chip.trigger.active { background: #3a2424; color: #e8a3a3; border-color: #8a4f4f; }
+  }
+  .tag-group-count { background: var(--accent); }
+
+  .log-btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .log-btn {
+    flex: 1.6;
+    padding: 13px;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: opacity 0.15s;
+    letter-spacing: -0.1px;
+  }
+  .log-btn:active { opacity: 0.8; transform: scale(0.98); }
+
+  .sos-btn {
+    flex: 1;
+    padding: 13px 8px;
+    font-size: 16px;
+    font-weight: 700;
+    font-family: inherit;
+    background: #b54545;
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    letter-spacing: 0.3px;
+  }
+  .sos-btn:active { opacity: 0.8; transform: scale(0.98); }
+
+  .sos-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 50;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sos-overlay.active { display: flex; }
+
+  .sos-modal {
+    background: var(--surface);
+    width: 100%;
+    max-width: 480px;
+    border-radius: 18px 18px 0 0;
+    padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .sos-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .sos-modal-title { font-size: 17px; font-weight: 700; }
+  .sos-close {
+    background: none;
+    border: none;
+    font-size: 16px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+
+  .saved-msg {
+    text-align: center;
+    font-size: 13px;
+    color: var(--success);
+    background: var(--success-bg);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    margin-top: 10px;
+    display: none;
+  }
+
+  .entries-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .entries-header h2 { font-size: 16px; font-weight: 600; }
+
+  .data-warning {
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    line-height: 1.4;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .entry-actions { display: flex; gap: 8px; }
+
+  .text-btn {
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: none;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 4px 10px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .text-btn:active { opacity: 0.7; }
+
+  .entry {
+    padding: 12px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .entry:last-child { border-bottom: none; }
+
+  .entry-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .entry-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .entry-mood { font-size: 14px; font-weight: 500; }
+  .entry-tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--accent-light);
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+  .entry-tag.vuln { background: #f5e9d3; color: #7a5a1f; }
+  .entry-tag.trigger { background: #f3dede; color: #8a3f3f; }
+  .entry-tag.positive { background: var(--success-bg); color: var(--success); }
+
+  @media (prefers-color-scheme: dark) {
+    .entry-tag.vuln { background: #3a2f1a; color: #e8c989; }
+    .entry-tag.trigger { background: #3a2424; color: #e8a3a3; }
+  }
+  .entry-time { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; flex-shrink: 0; }
+  .entry-note { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+  .entry-sos {
+    font-size: 12px;
+    color: #8a3f3f;
+    margin-top: 5px;
+    font-weight: 500;
+  }
+  @media (prefers-color-scheme: dark) {
+    .entry-sos { color: #e8a3a3; }
+  }
+  .entry-sos-note {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-style: italic;
+    margin-top: 3px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 24px 0;
+    color: var(--text-tertiary);
+    font-size: 14px;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+
+  .filter-chip {
+    flex-shrink: 0;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .filter-chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .filter-chip.vuln.active { background: #c9a35f; border-color: #c9a35f; color: #2a1f0a; }
+  .filter-chip.trigger.active { background: #c97f7f; border-color: #c97f7f; color: #2a0f0f; }
+  .filter-chip.positive.active { background: var(--success); border-color: var(--success); color: #fff; }
+
+  .tier-heading {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 4px 0 4px;
+  }
+  .tier-subtext {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .tier-heading.crisis { color: #a05a5a; }
+  .tier-heading.early { color: #2389d6; }
+  @media (prefers-color-scheme: dark) {
+    .tier-heading.crisis { color: #d68a8a; }
+    .tier-heading.early { color: #6fc1f0; }
+  }
+
+  .tool-card {
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  .tool-card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .tool-main {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    background: none;
+    border: none;
+    text-align: left;
+    font-family: inherit;
+    padding: 0;
+  }
+  .tool-name { font-size: 14.5px; font-weight: 600; color: var(--text); }
+  .tool-summary { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
+
+  .fav-btn {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--text-tertiary);
+    padding: 4px;
+  }
+  .fav-btn.active { color: #d9a843; }
+
+  .tool-detail {
+    display: none;
+    padding: 12px;
+    border-top: 0.5px solid var(--border);
+  }
+  .tool-card.open .tool-detail { display: block; }
+
+  .tool-steps {
+    list-style: none;
+    counter-reset: step;
+  }
+  .tool-steps li {
+    counter-increment: step;
+    display: flex;
+    gap: 10px;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.45;
+    margin-bottom: 10px;
+  }
+  .tool-steps li:last-child { margin-bottom: 0; }
+  .tool-steps li::before {
+    content: counter(step);
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    color: var(--accent-text);
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tool-note {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 0.5px dashed var(--border);
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  .used-btn {
+    display: block;
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    font-family: inherit;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .used-btn.active {
+    background: var(--success-bg);
+    color: var(--success);
+    border-color: var(--success);
+  }
+
+  .used-followup {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 0.5px dashed var(--border);
+  }
+  .used-followup-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .used-followup-note {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    height: 56px;
+    resize: none;
+    line-height: 1.4;
+    margin-top: 8px;
+  }
+  .used-followup-note::placeholder { color: var(--text-tertiary); }
+
+  .pattern-section-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .chart-empty {
+    font-size: 12.5px;
+    color: var(--text-tertiary);
+    padding: 8px 0;
+  }
+
+  .chart-svg { width: 100%; height: auto; display: block; }
+
+  .tag-list-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .tag-list-row:last-child { border-bottom: none; }
+  .tag-list-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .tag-list-dot.vuln { background: #c9a35f; }
+  .tag-list-dot.trigger { background: #c97f7f; }
+  .tag-list-dot.positive { background: var(--success); }
+  .tag-list-label { flex: 1; font-size: 13px; color: var(--text); line-height: 1.3; min-width: 0; }
+  .tag-list-avg {
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .tag-list-count {
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    flex-shrink: 0;
+  }
+
+  .tod-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .tod-label {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    width: 70px;
+    flex-shrink: 0;
+  }
+  .tod-track {
+    flex: 1;
+    height: 14px;
+    background: var(--bg);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .tod-fill { height: 100%; border-radius: 7px; }
+  .tod-val { font-size: 12px; color: var(--text-secondary); width: 56px; text-align: right; flex-shrink: 0; }
+
+  .tool-eff-row {
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .tool-eff-row:last-child { border-bottom: none; }
+  .tool-eff-name { font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  .tool-eff-detail { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .tool-eff-delta { font-weight: 700; }
+  .tool-eff-delta.improved { color: var(--success); }
+  .tool-eff-delta.worsened { color: #b54545; }
+  .tool-eff-delta.same { color: var(--text-tertiary); }
+
+  .export-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .export-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .export-check input { width: 16px; height: 16px; }
+
+  .export-btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .export-btn-half { flex: 1; margin-top: 0; }
+
+  .about-text p {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    margin-bottom: 10px;
+  }
+  .about-text p:last-child { margin-bottom: 0; }
+
+  .donate-btn {
+    display: block;
+    text-align: center;
+    margin-top: 12px;
+    padding: 12px;
+    background: #bac416;
+    color: #1a1a18;
+    border-radius: var(--radius-sm);
+    font-size: 14.5px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .donate-btn:active { opacity: 0.8; }
+
+  .about-card { padding: 0; overflow: hidden; }
+  .about-section-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: none;
+    color: var(--text);
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 16px;
+    text-align: left;
+  }
+  .about-section-header:active { opacity: 0.8; }
+  .about-chevron {
+    color: var(--text-tertiary);
+    font-size: 13px;
+    transition: transform 0.15s;
+    flex-shrink: 0;
+    margin-left: 10px;
+  }
+  .about-chevron.open { transform: rotate(180deg); }
+  .about-collapsible {
+    display: none;
+    padding: 0 16px 16px;
+  }
+  .about-collapsible.open { display: block; }
+  .about-text a { color: var(--accent); text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="desktop-banner" id="desktop-banner">
+  <span>This works best on a mobile device. Open it on your phone for the full experience.</span>
+  <button class="desktop-banner-dismiss" onclick="dismissDesktopBanner()" aria-label="Dismiss">✕</button>
+</div>
+<div class="app">
+  <div class="page active" id="page-log">
+    <header>
+      <div class="brand-title-row">
+        <h1 class="brand-title">Regulated</h1>
+        <span class="beta-badge">Beta</span>
+      </div>
+      <p class="brand-subtitle">Moment Log</p>
+      <p class="header-tagline">Capture what's happening right now.</p>
+    </header>
+
+    <div class="card">
+      <div class="section-label">Mood intensity</div>
+      <div class="mood-row">
+        <span class="mood-emoji" id="mood-emoji">😐</span>
+        <input type="range" min="1" max="10" value="5" step="1" id="mood-slider" oninput="updateMood(this.value)">
+      </div>
+      <div class="mood-meta">
+        <span id="mood-desc">Neutral</span>
+        <span id="mood-val">5 / 10</span>
+      </div>
+
+      <textarea id="note-input" placeholder="Where are you, what were you just doing, anything you notice…"></textarea>
+
+      <div class="tag-section">
+        <div class="section-label">Tag this moment (optional, pick any)</div>
+        <div id="tag-groups"></div>
+      </div>
+
+      <div class="log-btn-row">
+        <button class="log-btn" onclick="saveEntry(false)">Log this moment</button>
+        <button class="sos-btn" onclick="saveEntry(true)">SOS</button>
+      </div>
+      <div class="saved-msg" id="saved-msg">Logged ✓</div>
+    </div>
+
+    <div class="card">
+      <div class="entries-header">
+        <h2>Log</h2>
+        <div class="entry-actions">
+          <button class="text-btn" onclick="exportLog()">Export</button>
+          <button class="text-btn" onclick="clearLog()">Clear</button>
+        </div>
+      </div>
+      <div class="data-warning">Your log only lives in this browser. Export before clearing data or switching devices, or you'll lose it for good.</div>
+
+      <div class="filter-row" id="filter-row">
+        <button class="filter-chip active" onclick="setFilter('')" data-filter="">All</button>
+      </div>
+
+      <div id="entries-list"><div class="empty">No entries yet.</div></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-toolkit">
+    <header>
+      <h1>Toolkit</h1>
+      <p>Simple tools to break the wave. Tap a tool to learn more, tap the star to save it as one of yours.</p>
+    </header>
+
+    <div class="card">
+      <div class="tier-heading crisis">Right now / crisis</div>
+      <div class="tier-subtext">Fast, physical, no reflection needed. Use these when things feel too intense to think clearly.</div>
+      <div id="tools-crisis"></div>
+    </div>
+
+    <div class="card">
+      <div class="tier-heading early">Catching it early</div>
+      <div class="tier-subtext">A little more presence of mind needed. Use these when you notice things building, before it's a full crisis.</div>
+      <div id="tools-early"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-patterns">
+    <header>
+      <h1>Patterns</h1>
+      <p>What your log shows over the last 30 days.</p>
+    </header>
+
+    <div id="patterns-empty" class="card" style="display:none;">
+      <div class="empty">Log a few moments and patterns will start to show up here.</div>
+    </div>
+
+    <div id="patterns-content">
+      <div class="card">
+        <div class="pattern-section-title">Mood over time</div>
+        <div id="chart-mood-time"></div>
+      </div>
+
+      <div class="card">
+        <div class="pattern-section-title">Most frequent tags with average mood</div>
+        <div id="chart-top-tags"></div>
+      </div>
+
+      <div class="card">
+        <div class="pattern-section-title">Time of day mood patterns</div>
+        <div id="chart-time-of-day"></div>
+      </div>
+
+      <div class="card">
+        <div class="pattern-section-title">SOS tool effectiveness</div>
+        <div id="chart-tool-effectiveness"></div>
+      </div>
+
+      <div class="card">
+        <div class="pattern-section-title">Export patterns</div>
+        <div class="tier-subtext">Pick what you'd like to include.</div>
+        <div class="export-options">
+          <label class="export-check"><input type="checkbox" id="export-mood-time" checked> Mood over time</label>
+          <label class="export-check"><input type="checkbox" id="export-top-tags" checked> Most frequent tags</label>
+          <label class="export-check"><input type="checkbox" id="export-time-of-day" checked> Time of day patterns</label>
+          <label class="export-check"><input type="checkbox" id="export-tool-effectiveness" checked> SOS tool effectiveness</label>
+        </div>
+        <div class="export-btn-row">
+          <button class="log-btn export-btn-half" onclick="exportPatterns()">Export as text</button>
+          <button class="log-btn export-btn-half" onclick="exportPatternsPdf()">Export as PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-about">
+    <header>
+      <h1>About</h1>
+      <p>Instructions, resources, and how this app works.</p>
+    </header>
+
+    <div id="about-sections-top"></div>
+
+    <div class="card">
+      <div class="pattern-section-title">Support this project</div>
+      <div class="about-text">
+        <p>This app is free, with no ads and no paywalls. If it's helped you and you'd like to support its development, you can do so here.</p>
+      </div>
+      <a href="https://buymeacoffee.com/Regulated" target="_blank" rel="noopener" class="donate-btn" id="donate-link">☕ Buy me a coffee</a>
+    </div>
+
+    <div class="card">
+      <div class="pattern-section-title">Send feedback</div>
+      <div class="about-text">
+        <p>As you use the app, you might think of additional tags, tools, or features that would help. We'd love to hear about them, along with any issues you run into.</p>
+      </div>
+      <a href="mailto:regulatedmomentlog@proton.me" class="donate-btn" id="feedback-link" style="background:var(--accent);color:#fff;">✉️ Send feedback</a>
+    </div>
+
+    <div id="about-sections"></div>
+  </div>
+</div>
+
+<div class="sos-overlay" id="sos-overlay">
+  <div class="sos-modal">
+    <div class="sos-modal-header">
+      <div class="sos-modal-title">A few things that might help</div>
+      <button class="sos-close" onclick="closeSosModal()" aria-label="Close">✕</button>
+    </div>
+    <div id="sos-tools"></div>
+  </div>
+</div>
+
+<div class="install-banner" id="install-banner">
+  <div class="install-banner-text">
+    <strong id="install-banner-title">Protect your data: add to home screen</strong>
+    <span id="install-banner-detail">Your log lives only in this browser.</span>
+  </div>
+  <div class="install-banner-actions">
+    <button class="install-banner-btn" id="install-banner-action" onclick="handleInstallAction()">Add</button>
+    <button class="install-banner-dismiss" onclick="dismissInstallBanner()" aria-label="Dismiss">✕</button>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-btn-log" onclick="showPage('log')">
+    <span class="tab-icon">📝</span>
+    <span>Log</span>
+  </button>
+  <button class="tab-btn" id="tab-btn-toolkit" onclick="showPage('toolkit')">
+    <span class="tab-icon">🧰</span>
+    <span>Toolkit</span>
+  </button>
+  <button class="tab-btn" id="tab-btn-patterns" onclick="showPage('patterns')">
+    <span class="tab-icon">📊</span>
+    <span>Patterns</span>
+  </button>
+  <button class="tab-btn" id="tab-btn-about" onclick="showPage('about')">
+    <span class="tab-icon">ℹ️</span>
+    <span>About</span>
+  </button>
+</div>
+
+<script>
+const STORAGE_KEY = 'moment_log_v1';
+const TOOLKIT_KEY = 'moment_log_toolkit_v1';
+
+const TOOLS = {
+  crisis: [
+    { id: 'tipp-temp', name: 'Cold water / temperature', summary: 'Splash cold water on your face or hold an ice pack to your eyes and cheeks.',
+      steps: ['Fill a bowl with cold water, or wrap an ice pack in a towel.', 'Take a breath and hold it.', 'Submerge your face up to your temples, or press the ice pack to your eyes and upper cheeks.', 'Hold for 30-60 seconds.'],
+      note: 'This slows your heart rate fast. Skip extremely cold water if you have heart problems — check with a doctor first.' },
+    { id: 'box-breathing', name: 'Box breathing', summary: 'Breathe in 4 counts, hold 4, out 4, hold 4. Repeat.',
+      steps: ['Breathe in slowly for a count of 4.', 'Hold for 4.', 'Breathe out slowly for 4.', 'Hold for 4.', 'Repeat the cycle a few times.'],
+      note: 'The steady rhythm gives your nervous system something predictable to follow when everything else feels chaotic.' },
+    { id: 'intense-exercise', name: 'Intense exercise burst', summary: 'Short, hard physical effort — running, jumping jacks, stairs.',
+      steps: ['Pick something physical you can do right now: jumping jacks, running, fast stairs, dancing hard.', 'Go at it as hard as you safely can.', 'Keep going for 10-20 minutes if you can.'],
+      note: 'This burns off the fight-or-flight energy flooding your body and tells your nervous system the danger has passed.' },
+    { id: 'stop', name: 'STOP', summary: 'Stop. Take a step back. Observe. Proceed mindfully.',
+      steps: ['Stop. Freeze, don\'t act yet.', 'Take a step back, physically or mentally.', 'Observe what\'s happening in your thoughts, body, and surroundings.', 'Proceed in a way that actually helps, not just reacts.'] },
+    { id: 'paired-muscle', name: 'Paired muscle relaxation', summary: 'Tense a muscle group hard for a few seconds, then release.',
+      steps: ['Pick a muscle group: shoulders, fists, or jaw.', 'Tense it as hard as you can while breathing in. Hold 5-10 seconds.', 'Release completely while breathing out.', 'Move to the next muscle group and repeat.'],
+      note: 'The contrast between tension and release helps your body physically let go of built-up stress.' },
+    { id: 'half-smile', name: 'Half-smiling / willing hands', summary: 'Relax your face into a small smile, open your hands, palms up.',
+      steps: ['Relax the tension in your jaw, forehead, and face.', 'Let the corners of your mouth lift just slightly — it doesn\'t need to show.', 'Unclench your hands. Palms up, fingers loose.'],
+      note: 'Your body and emotions are connected in both directions, so calm posture can nudge you toward calm.' }
+  ],
+  early: [
+    { id: 'urge-surf', name: 'Urge surfing', summary: 'Notice the urge, don\'t act on it, let it rise and fall like a wave.',
+      steps: ['Pause when you feel the urge.', 'Ask: what do I have the urge to do?', 'Ask: what am I feeling in my body right now?', 'Ask: what\'s going through my mind?', 'Wait. Don\'t act yet — urges rise, peak, then fade.'],
+      note: 'Riding it out without acting often takes less time than it feels like it will.' },
+    { id: 'wise-mind', name: 'Wise mind', summary: 'Pause and ask: what does the calm, balanced part of me know here?',
+      steps: ['Pause.', 'Notice if you\'re purely reacting (emotion) or purely overthinking (logic).', 'Ask: what would a calmer, more grounded version of me notice about this?'] },
+    { id: 'radical-acceptance', name: 'Radical acceptance', summary: 'Accept what already happened, even if it\'s unfair, so you stop fighting reality.',
+      steps: ['Name what actually happened, in plain language.', 'Notice if you\'re still fighting that it happened.', 'Remind yourself: accepting it isn\'t agreeing it\'s fair or good.', 'Let the energy you were using to fight reality go toward responding instead.'] },
+    { id: 'accepts', name: 'Distraction (ACCEPTS)', summary: 'Shift focus deliberately: activity, helping others, comparison, or sensation.',
+      steps: ['Pick one: do an activity, help someone else, compare to a harder time you got through, watch something emotionally different, occupy your thoughts (count, puzzle), or use a strong sensation (ice, cold water).', 'Commit to it fully for a few minutes.'],
+      note: 'This buys time for a rising emotion to settle before it takes over.' },
+    { id: 'self-soothe', name: 'Self-soothing (5 senses)', summary: 'Deliberately soothe yourself through sight, sound, smell, taste, or touch.',
+      steps: ['Pick one sense.', 'Give it something calming: a pleasant scent, a warm drink, soft music, a comforting texture, a calming view.', 'Stay with it for a few minutes.'] },
+    { id: 'opposite-action', name: 'Opposite action', summary: 'Do the opposite of what the emotion is urging you to do.',
+      steps: ['Notice what the emotion is urging you to do (yell, withdraw, etc).', 'Do the opposite on purpose: speak quietly instead of yelling, reach out instead of withdrawing.', 'Keep doing it even if it feels forced at first.'] }
+  ]
+};
+
+
+let openTools = {};
+let favoriteTools = [];
+
+function loadToolkit() {
+  try {
+    const raw = localStorage.getItem(TOOLKIT_KEY);
+    favoriteTools = raw ? JSON.parse(raw) : [];
+  } catch(e) { favoriteTools = []; }
+}
+
+function saveToolkit() {
+  try { localStorage.setItem(TOOLKIT_KEY, JSON.stringify(favoriteTools)); } catch(e) {}
+}
+
+function toggleFavoriteTool(id) {
+  const idx = favoriteTools.indexOf(id);
+  if (idx === -1) favoriteTools.push(id); else favoriteTools.splice(idx, 1);
+  saveToolkit();
+  renderToolkit();
+  if (document.getElementById('sos-overlay').classList.contains('active')) {
+    renderSosModal();
+  }
+}
+
+function toggleToolDetail(id) {
+  openTools[id] = !openTools[id];
+  renderToolkit();
+}
+
+function renderToolGroup(containerId, tools) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = tools.map(tool => renderToolCard(tool, openTools)).join('');
+}
+
+function renderToolCard(tool, openState, isSosContext) {
+  const isOpen = !!openState[tool.id];
+  const isFav = favoriteTools.includes(tool.id);
+  const stepsHtml = tool.steps.map(s => `<li>${s}</li>`).join('');
+  const noteHtml = tool.note ? `<div class="tool-note">${tool.note}</div>` : '';
+  const toggleFn = isSosContext ? 'toggleSosToolDetail' : 'toggleToolDetail';
+  const wasUsed = isSosContext && sosViewedToolIds.has(tool.id);
+  const usedBtnHtml = isSosContext
+    ? `<button type="button" class="used-btn ${wasUsed ? 'active' : ''}" onclick="markToolUsed('${tool.id}')">${wasUsed ? '✓ Used this' : 'I used this'}</button>`
+    : '';
+  const followup = isSosContext && wasUsed ? renderUsedFollowup(tool.id) : '';
+  return `<div class="tool-card ${isOpen ? 'open' : ''}">
+      <div class="tool-card-top">
+        <button type="button" class="tool-main" onclick="${toggleFn}('${tool.id}')">
+          <div class="tool-name">${tool.name}</div>
+          <div class="tool-summary">${tool.summary}</div>
+        </button>
+        <button type="button" class="fav-btn ${isFav ? 'active' : ''}" onclick="toggleFavoriteTool('${tool.id}')" aria-label="Mark as a tool that works for me">${isFav ? '★' : '☆'}</button>
+      </div>
+      <div class="tool-detail">
+        <ol class="tool-steps">${stepsHtml}</ol>
+        ${noteHtml}
+        ${usedBtnHtml}
+        ${followup}
+      </div>
+    </div>`;
+}
+
+function renderUsedFollowup(toolId) {
+  const data = sosFollowups[toolId] || { mood: null, note: '' };
+  const isSet = data.mood != null;
+  const moodVal = isSet ? data.mood : 5;
+  const { emoji, desc } = moodInfo(moodVal);
+  return `<div class="used-followup">
+    <div class="used-followup-label">How are you feeling now? (optional — drag if you want to log it)</div>
+    <div class="mood-row">
+      <span class="mood-emoji" id="followup-emoji-${toolId}" style="font-size:20px;width:28px;">${emoji}</span>
+      <input type="range" min="1" max="10" step="1" value="${moodVal}"
+        oninput="updateFollowupMood('${toolId}', this.value)">
+    </div>
+    <div class="mood-meta">
+      <span id="followup-desc-${toolId}">${isSet ? desc : 'Not set'}</span>
+      <span id="followup-val-${toolId}">${isSet ? moodVal + ' / 10' : '—'}</span>
+    </div>
+    <textarea class="used-followup-note" placeholder="Anything you want to note? (optional)"
+      onchange="updateFollowupNote('${toolId}', this.value)">${data.note || ''}</textarea>
+  </div>`;
+}
+
+function renderToolkit() {
+  renderToolGroup('tools-crisis', TOOLS.crisis);
+  renderToolGroup('tools-early', TOOLS.early);
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('tab-btn-' + name).classList.add('active');
+  if (name === 'patterns') renderPatterns();
+}
+
+function entriesInLastNDays(n) {
+  const cutoff = Date.now() - n * 24 * 60 * 60 * 1000;
+  return entries.filter(e => new Date(e.timestamp).getTime() >= cutoff);
+}
+
+function dayKey(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function computeMoodOverTime(days) {
+  const recent = entriesInLastNDays(days);
+  const byDay = {};
+  recent.forEach(e => {
+    const key = dayKey(new Date(e.timestamp));
+    if (!byDay[key]) byDay[key] = [];
+    byDay[key].push(e.mood);
+  });
+  const orderedKeys = Object.keys(byDay).sort();
+  return orderedKeys.map(key => ({
+    day: key,
+    avgMood: byDay[key].reduce((a, b) => a + b, 0) / byDay[key].length
+  }));
+}
+
+function computeTopTags(days, limit) {
+  const recent = entriesInLastNDays(days);
+  const moodsByTag = {};
+  recent.forEach(e => (e.tags || []).forEach(tag => {
+    if (!moodsByTag[tag]) moodsByTag[tag] = [];
+    moodsByTag[tag].push(e.mood);
+  }));
+  return Object.keys(moodsByTag)
+    .map(tag => {
+      const moods = moodsByTag[tag];
+      const avgMood = moods.reduce((a, b) => a + b, 0) / moods.length;
+      return { tag, count: moods.length, avgMood, group: tagGroupOf(tag) };
+    })
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
+function timeBucket(date) {
+  const h = date.getHours();
+  if (h < 6) return 'Night';
+  if (h < 12) return 'Morning';
+  if (h < 18) return 'Afternoon';
+  return 'Evening';
+}
+
+function computeTimeOfDay(days) {
+  const recent = entriesInLastNDays(days);
+  const buckets = { Morning: [], Afternoon: [], Evening: [], Night: [] };
+  recent.forEach(e => {
+    const b = timeBucket(new Date(e.timestamp));
+    buckets[b].push(e.mood);
+  });
+  return Object.keys(buckets).map(label => ({
+    label,
+    avgMood: buckets[label].length ? buckets[label].reduce((a, b) => a + b, 0) / buckets[label].length : null,
+    count: buckets[label].length
+  }));
+}
+
+function computeToolEffectiveness() {
+  const usage = {};
+  entries.forEach(e => {
+    if (!e.sosTools) return;
+    e.sosTools.forEach(t => {
+      if (t.afterMood == null) return;
+      if (!usage[t.name]) usage[t.name] = [];
+      usage[t.name].push({ before: e.mood, after: t.afterMood });
+    });
+  });
+  return Object.keys(usage).map(name => {
+    const uses = usage[name];
+    const avgDelta = uses.reduce((sum, u) => sum + (u.after - u.before), 0) / uses.length;
+    return { name, count: uses.length, avgDelta };
+  }).sort((a, b) => b.avgDelta - a.avgDelta);
+}
+
+function renderMoodOverTimeChart() {
+  const data = computeMoodOverTime(30);
+  const container = document.getElementById('chart-mood-time');
+  if (!data.length) {
+    container.innerHTML = '<div class="chart-empty">No entries in the last 30 days yet.</div>';
+    return;
+  }
+  const w = 600, h = 160, padX = 10, padY = 16;
+  const stepX = data.length > 1 ? (w - padX * 2) / (data.length - 1) : 0;
+  const points = data.map((d, i) => {
+    const x = padX + i * stepX;
+    const y = h - padY - ((d.avgMood - 1) / 9) * (h - padY * 2);
+    return { x, y, mood: d.avgMood, day: d.day };
+  });
+  const pathD = points.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+  const dots = points.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="var(--accent)" />`).join('');
+  const firstLabel = data[0].day.slice(5);
+  const lastLabel = data[data.length - 1].day.slice(5);
+  container.innerHTML = `
+    <svg class="chart-svg" viewBox="0 0 ${w} ${h + 18}" xmlns="http://www.w3.org/2000/svg">
+      <path d="${pathD}" fill="none" stroke="var(--accent)" stroke-width="2" />
+      ${dots}
+      <text x="${padX}" y="${h + 14}" font-size="10" fill="var(--text-tertiary)">${firstLabel}</text>
+      <text x="${w - padX}" y="${h + 14}" font-size="10" fill="var(--text-tertiary)" text-anchor="end">${lastLabel}</text>
+    </svg>`;
+}
+
+function renderTopTagsChart() {
+  const data = computeTopTags(30, 8);
+  const container = document.getElementById('chart-top-tags');
+  if (!data.length) {
+    container.innerHTML = '<div class="chart-empty">No tags logged in the last 30 days yet.</div>';
+    return;
+  }
+  container.innerHTML = data.map(d => `
+    <div class="tag-list-row">
+      <span class="tag-list-dot ${d.group || ''}"></span>
+      <span class="tag-list-label">${d.tag}</span>
+      <span class="tag-list-avg" style="color:${moodToColor(d.avgMood)}">${d.avgMood.toFixed(1)} avg</span>
+      <span class="tag-list-count">×${d.count}</span>
+    </div>`).join('');
+}
+
+function moodToColor(mood) {
+  // 1 = red (#b54545), 5.5 = amber (#c9a35f), 10 = green (#2a7a4a)
+  const clamped = Math.max(1, Math.min(10, mood));
+  const t = (clamped - 1) / 9; // 0 to 1
+  const stops = [
+    { p: 0, c: [181, 69, 69] },
+    { p: 0.5, c: [201, 163, 95] },
+    { p: 1, c: [42, 122, 74] }
+  ];
+  let lower = stops[0], upper = stops[stops.length - 1];
+  for (let i = 0; i < stops.length - 1; i++) {
+    if (t >= stops[i].p && t <= stops[i + 1].p) { lower = stops[i]; upper = stops[i + 1]; break; }
+  }
+  const span = upper.p - lower.p;
+  const localT = span === 0 ? 0 : (t - lower.p) / span;
+  const rgb = lower.c.map((v, i) => Math.round(v + (upper.c[i] - v) * localT));
+  return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+}
+
+function renderTimeOfDayChart() {
+  const data = computeTimeOfDay(30);
+  const container = document.getElementById('chart-time-of-day');
+  const withData = data.filter(d => d.count > 0);
+  if (!withData.length) {
+    container.innerHTML = '<div class="chart-empty">No entries in the last 30 days yet.</div>';
+    return;
+  }
+  container.innerHTML = data.map(d => {
+    const pct = d.avgMood != null ? (d.avgMood / 10 * 100) : 0;
+    const valText = d.avgMood != null ? d.avgMood.toFixed(1) + '/10' : '—';
+    const color = d.avgMood != null ? moodToColor(d.avgMood) : 'var(--border-strong)';
+    return `<div class="tod-row">
+      <div class="tod-label">${d.label}</div>
+      <div class="tod-track"><div class="tod-fill" style="width:${pct.toFixed(0)}%;background:${color};"></div></div>
+      <div class="tod-val">${valText}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderToolEffectivenessChart() {
+  const data = computeToolEffectiveness();
+  const container = document.getElementById('chart-tool-effectiveness');
+  if (!data.length) {
+    container.innerHTML = '<div class="chart-empty">Use a tool through SOS and log an after-mood to see effectiveness here.</div>';
+    return;
+  }
+  container.innerHTML = data.map(d => {
+    const cls = d.avgDelta > 0.3 ? 'improved' : d.avgDelta < -0.3 ? 'worsened' : 'same';
+    const sign = d.avgDelta > 0 ? '+' : '';
+    return `<div class="tool-eff-row">
+      <div class="tool-eff-name">${d.name}</div>
+      <div class="tool-eff-detail">Used ${d.count} time${d.count === 1 ? '' : 's'} · avg change <span class="tool-eff-delta ${cls}">${sign}${d.avgDelta.toFixed(1)}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderPatterns() {
+  const hasAny = entries.length > 0;
+  document.getElementById('patterns-empty').style.display = hasAny ? 'none' : 'block';
+  document.getElementById('patterns-content').style.display = hasAny ? 'block' : 'none';
+  if (!hasAny) return;
+  renderMoodOverTimeChart();
+  renderTopTagsChart();
+  renderTimeOfDayChart();
+  renderToolEffectivenessChart();
+}
+
+const ABOUT_SECTIONS_TOP = [
+  {
+    id: 'how-to-use',
+    title: 'How to use this app',
+    html: `<p>This app was built with BPD and DBT in mind, but it works just as well for anyone who wants a simple tool to help understand and regulate their emotions.</p>
+      <p>Log a moment any time something happens, whether it's hard, neutral, or good. The goal is to build a picture of your day, not just the bad parts.</p>
+      <p>Use the tags to note anything that made you more vulnerable (like poor sleep) or what actually happened, and tag positive moments too.</p>
+      <p>If things feel like too much right now, use the SOS button instead of the regular log button. It will offer a few simple tools based on how you're feeling.</p>
+      <p>Visit the Toolkit tab any time, even when you're not in crisis, to read through tools and star the ones that work for you. Starring tools helps SOS offer you better suggestions.</p>
+      <p>Check the Patterns tab once you've logged a few entries to see trends in your mood, tags, and which tools tend to help.</p>
+      <p><strong>Important: your log is stored only in this browser, on this device.</strong> It does not sync or back up anywhere automatically. Add this app to your home screen to protect it from accidental browser data clearing, and use the Export button regularly, especially before clearing data, switching browsers, or getting a new device.</p>`
+  }
+];
+
+const ABOUT_SECTIONS = [
+  {
+    id: 'further-resources',
+    title: 'Further resources',
+    html: `<p>This app is not a replacement for therapy or professional support. If you're working with a therapist, consider showing them your exported log.</p>
+      <p>If you're in immediate danger or crisis, contact your local emergency number, or in the US and Canada, call or text 988 (Suicide & Crisis Lifeline).</p>
+      <p>For more DBT worksheets and skills beyond what's in this app's Toolkit, ChoosingTherapy.com offers a free library of printable DBT worksheets: <a href="https://www.choosingtherapy.com/therapy-worksheets/dbt/" target="_blank" rel="noopener">choosingtherapy.com/therapy-worksheets/dbt</a>.</p>`
+  },
+  {
+    id: 'dbt-history',
+    title: 'A bit of history: DBT, BPD, and Dr. Linehan',
+    html: `<p>Dialectical Behavior Therapy (DBT) was developed by Dr. Marsha Linehan, a psychologist and professor at the University of Washington, after standard cognitive behavioral therapy approaches from the 1970s weren't working well for chronically suicidal clients.</p>
+      <p>Linehan published the treatment in detail in 1993, and DBT became the first therapy experimentally shown to be broadly effective for borderline personality disorder (BPD). It combines acceptance-based practices like mindfulness with change-based strategies like cognitive restructuring, balancing the two rather than choosing one.</p>
+      <p>Linehan later shared publicly that she has lived with her own significant mental health struggles, including what she has described as resembling BPD herself. Her own experience shaped a therapy built specifically for people whose pain hadn't been helped by existing treatments.</p>
+      <p>DBT has since been shown to help with conditions beyond BPD, including depression, PTSD, substance use, and eating disorders, anywhere emotion regulation is a central struggle.</p>`
+  },
+  {
+    id: 'disclaimer',
+    title: 'Disclaimer',
+    html: `<p>This app is an independent personal project and is not a medical device, a licensed therapy tool, or a substitute for professional mental health care. The tools and information here are drawn from publicly available descriptions of Dialectical Behavior Therapy (DBT) concepts, simplified for everyday use. If you are experiencing a mental health crisis, please reach out to a qualified professional or crisis service.</p>`
+  },
+  {
+    id: 'about-creator',
+    title: 'About the creator',
+    html: `<p>This app started after a panic attack. In trying to understand what happened, the pattern that emerged was a familiar one for a lot of people who live with BPD: a tendency to outsource emotional regulation rather than build the internal tools to do it alone, intellectualizing therapy without it translating into real change, and a nervous system that could spiral fast and hard once something tipped it over.</p>
+      <p>Out of that came a simple idea: a place to log moments as they happen, not after the fact, so that patterns could eventually become visible before the crisis point rather than only in hindsight. After trying a number of existing apps that were either bloated with features, locked behind paywalls, or cluttered with ads exactly when calm and clarity matter most, the decision was to build something simpler instead.</p>
+      <p>This app is the result: free, ad-free, and built by someone who needed it first, in the hope that it helps others navigating the same thing.</p>`
+  }
+];
+
+let aboutOpenSections = {};
+
+function renderAboutGroup(containerId, sections) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = sections.map(section => {
+    const isOpen = !!aboutOpenSections[section.id];
+    return `<div class="card about-card">
+      <button type="button" class="about-section-header" onclick="toggleAboutSection('${section.id}')">
+        <span class="pattern-section-title" style="margin-bottom:0;">${section.title}</span>
+        <span class="about-chevron ${isOpen ? 'open' : ''}">▾</span>
+      </button>
+      <div class="about-text about-collapsible ${isOpen ? 'open' : ''}">${section.html}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderAboutSections() {
+  renderAboutGroup('about-sections-top', ABOUT_SECTIONS_TOP);
+  renderAboutGroup('about-sections', ABOUT_SECTIONS);
+}
+
+function toggleAboutSection(id) {
+  aboutOpenSections[id] = !aboutOpenSections[id];
+  renderAboutSections();
+}
+
+function exportPatterns() {
+  const lines = ['Regulated — Patterns Export', '============================', ''];
+  let anySelected = false;
+
+  if (document.getElementById('export-mood-time').checked) {
+    anySelected = true;
+    lines.push('MOOD OVER TIME (last 30 days)', '---');
+    const data = computeMoodOverTime(30);
+    if (!data.length) lines.push('No data.');
+    data.forEach(d => lines.push(d.day + ': avg mood ' + d.avgMood.toFixed(1) + '/10'));
+    lines.push('');
+  }
+
+  if (document.getElementById('export-top-tags').checked) {
+    anySelected = true;
+    lines.push('MOST FREQUENT TAGS (last 30 days)', '---');
+    const data = computeTopTags(30, 20);
+    if (!data.length) lines.push('No data.');
+    data.forEach(d => lines.push(d.tag + ': ×' + d.count + ', avg mood ' + d.avgMood.toFixed(1) + '/10'));
+    lines.push('');
+  }
+
+  if (document.getElementById('export-time-of-day').checked) {
+    anySelected = true;
+    lines.push('TIME OF DAY PATTERNS (last 30 days)', '---');
+    const data = computeTimeOfDay(30);
+    data.forEach(d => lines.push(d.label + ': ' + (d.avgMood != null ? d.avgMood.toFixed(1) + '/10 avg (' + d.count + ' entries)' : 'no entries')));
+    lines.push('');
+  }
+
+  if (document.getElementById('export-tool-effectiveness').checked) {
+    anySelected = true;
+    lines.push('SOS TOOL EFFECTIVENESS', '---');
+    const data = computeToolEffectiveness();
+    if (!data.length) lines.push('No data.');
+    data.forEach(d => {
+      const sign = d.avgDelta > 0 ? '+' : '';
+      lines.push(d.name + ': used ' + d.count + ' time(s), avg mood change ' + sign + d.avgDelta.toFixed(1));
+    });
+    lines.push('');
+  }
+
+  if (!anySelected) { alert('Select at least one section to export.'); return; }
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'moment-log-patterns-' + new Date().toISOString().slice(0,10) + '.txt';
+  a.click();
+}
+
+function pdfMoodOverTimeSection() {
+  const data = computeMoodOverTime(30);
+  if (!data.length) return '<p class="pdf-empty">No data in the last 30 days.</p>';
+  const w = 600, h = 160, padX = 10, padY = 16;
+  const stepX = data.length > 1 ? (w - padX * 2) / (data.length - 1) : 0;
+  const points = data.map((d, i) => ({
+    x: padX + i * stepX,
+    y: h - padY - ((d.avgMood - 1) / 9) * (h - padY * 2)
+  }));
+  const pathD = points.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+  const dots = points.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#2389d6" />`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;">
+    <path d="${pathD}" fill="none" stroke="#2389d6" stroke-width="2" />${dots}
+  </svg>
+  <p class="pdf-caption">${data[0].day} to ${data[data.length - 1].day}</p>`;
+}
+
+function pdfTopTagsSection() {
+  const data = computeTopTags(30, 20);
+  if (!data.length) return '<p class="pdf-empty">No tags logged in the last 30 days.</p>';
+  const groupColor = { vuln: '#c9a35f', trigger: '#c97f7f', positive: '#2a7a4a' };
+  return '<table class="pdf-table">' + data.map(d => `
+    <tr>
+      <td><span class="pdf-dot" style="background:${groupColor[d.group] || '#999'}"></span>${d.tag}</td>
+      <td style="color:${moodToColor(d.avgMood)};font-weight:700;">${d.avgMood.toFixed(1)} avg</td>
+      <td class="pdf-muted">×${d.count}</td>
+    </tr>`).join('') + '</table>';
+}
+
+function pdfTimeOfDaySection() {
+  const data = computeTimeOfDay(30);
+  const withData = data.filter(d => d.count > 0);
+  if (!withData.length) return '<p class="pdf-empty">No data in the last 30 days.</p>';
+  return '<table class="pdf-table">' + data.map(d => `
+    <tr>
+      <td>${d.label}</td>
+      <td style="color:${d.avgMood != null ? moodToColor(d.avgMood) : '#999'};font-weight:700;">${d.avgMood != null ? d.avgMood.toFixed(1) + '/10' : '—'}</td>
+      <td class="pdf-muted">${d.count} entries</td>
+    </tr>`).join('') + '</table>';
+}
+
+function pdfToolEffectivenessSection() {
+  const data = computeToolEffectiveness();
+  if (!data.length) return '<p class="pdf-empty">No SOS tool usage with a logged after-mood yet.</p>';
+  return '<table class="pdf-table">' + data.map(d => {
+    const sign = d.avgDelta > 0 ? '+' : '';
+    const color = d.avgDelta > 0.3 ? '#2a7a4a' : d.avgDelta < -0.3 ? '#b54545' : '#999';
+    return `<tr>
+      <td>${d.name}</td>
+      <td style="color:${color};font-weight:700;">${sign}${d.avgDelta.toFixed(1)}</td>
+      <td class="pdf-muted">used ${d.count} time${d.count === 1 ? '' : 's'}</td>
+    </tr>`;
+  }).join('') + '</table>';
+}
+
+function exportPatternsPdf() {
+  const sections = [];
+  if (document.getElementById('export-mood-time').checked) {
+    sections.push({ title: 'Mood over time (last 30 days)', html: pdfMoodOverTimeSection() });
+  }
+  if (document.getElementById('export-top-tags').checked) {
+    sections.push({ title: 'Most frequent tags with average mood', html: pdfTopTagsSection() });
+  }
+  if (document.getElementById('export-time-of-day').checked) {
+    sections.push({ title: 'Time of day mood patterns', html: pdfTimeOfDaySection() });
+  }
+  if (document.getElementById('export-tool-effectiveness').checked) {
+    sections.push({ title: 'SOS tool effectiveness', html: pdfToolEffectivenessSection() });
+  }
+
+  if (!sections.length) { alert('Select at least one section to export.'); return; }
+
+  const dateStr = new Date().toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
+  const sectionsHtml = sections.map(s => `
+    <div class="pdf-section">
+      <h2>${s.title}</h2>
+      ${s.html}
+    </div>`).join('');
+
+  const doc = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Regulated — Patterns Report</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; color: #1a1a18; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin-bottom: 2px; }
+  .pdf-date { color: #6b6b67; font-size: 13px; margin-bottom: 30px; }
+  h2 { font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+  .pdf-section { margin-bottom: 28px; page-break-inside: avoid; }
+  .pdf-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .pdf-table td { padding: 5px 0; border-bottom: 1px solid #eee; }
+  .pdf-table td:nth-child(2) { text-align: right; padding-left: 12px; white-space: nowrap; }
+  .pdf-table td:nth-child(3) { text-align: right; padding-left: 12px; white-space: nowrap; }
+  .pdf-muted { color: #9a9a96; font-size: 12px; }
+  .pdf-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .pdf-empty { color: #9a9a96; font-size: 13px; font-style: italic; }
+  .pdf-caption { color: #9a9a96; font-size: 12px; text-align: center; margin-top: 4px; }
+  .pdf-footer { color: #9a9a96; font-size: 11px; margin-top: 40px; border-top: 1px solid #eee; padding-top: 10px; }
+  @media print { body { margin: 0; padding: 20px; } }
+</style>
+</head>
+<body>
+  <h1>Moment Log — Patterns Report</h1>
+  <div class="pdf-date">${dateStr}</div>
+  ${sectionsHtml}
+  <div class="pdf-footer">Generated from a personal moment-tracking log. Not a medical record or diagnosis.</div>
+</body>
+</html>`;
+
+  const reportWindow = window.open('', '_blank');
+  if (!reportWindow) {
+    alert('Could not open the report. Your browser may be blocking pop-ups for this page — allow pop-ups and try again.');
+    return;
+  }
+  reportWindow.document.open();
+  reportWindow.document.write(doc);
+  reportWindow.document.close();
+  reportWindow.onload = () => reportWindow.print();
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function tiersForMood(mood) {
+  if (mood <= 3) return ['crisis'];
+  if (mood <= 5) return ['crisis', 'early'];
+  return ['early'];
+}
+
+function pickToolsForTier(tierKey) {
+  const pool = TOOLS[tierKey];
+  const favsInTier = pool.filter(t => favoriteTools.includes(t.id));
+
+  if (favsInTier.length === 0 || favsInTier.length > 3) {
+    return shuffle(pool).slice(0, 3);
+  }
+
+  const nonFavsInTier = pool.filter(t => !favoriteTools.includes(t.id));
+  const fillCount = 3 - favsInTier.length;
+  const fill = shuffle(nonFavsInTier).slice(0, fillCount);
+  return favsInTier.concat(fill);
+}
+
+function pickSosTools(mood) {
+  const tiers = tiersForMood(mood);
+  if (tiers.length === 1) {
+    return pickToolsForTier(tiers[0]);
+  }
+  // mixture: take a balanced split across both tiers, then trim/fill to 3
+  const half1 = pickToolsForTier(tiers[0]).slice(0, 2);
+  const half2 = pickToolsForTier(tiers[1]).slice(0, 2);
+  const combined = [];
+  const seen = new Set();
+  shuffle(half1.concat(half2)).forEach(t => {
+    if (!seen.has(t.id) && combined.length < 3) { combined.push(t); seen.add(t.id); }
+  });
+  return combined;
+}
+
+let sosOpenTools = {};
+let sosCurrentTools = [];
+let sosViewedToolIds = new Set();
+let sosFollowups = {};
+let sosEntryId = null;
+
+function openSosModal(mood, entryId) {
+  sosCurrentTools = pickSosTools(mood);
+  sosOpenTools = {};
+  sosViewedToolIds = new Set();
+  sosFollowups = {};
+  sosEntryId = entryId;
+  renderSosModal();
+  document.getElementById('sos-overlay').classList.add('active');
+}
+
+function renderSosModal() {
+  const container = document.getElementById('sos-tools');
+  container.innerHTML = sosCurrentTools.map(tool => renderToolCard(tool, sosOpenTools, true)).join('');
+}
+
+function closeSosModal() {
+  document.getElementById('sos-overlay').classList.remove('active');
+  if (sosEntryId !== null && sosViewedToolIds.size > 0) {
+    const entry = entries.find(e => e.id === sosEntryId);
+    if (entry) {
+      entry.sosTools = [...sosViewedToolIds].map(id => {
+        const tool = [].concat(TOOLS.crisis, TOOLS.early).find(t => t.id === id);
+        const followup = sosFollowups[id] || {};
+        return {
+          name: tool ? tool.name : id,
+          afterMood: followup.mood != null ? followup.mood : null,
+          afterNote: followup.note ? followup.note.trim() : null
+        };
+      });
+      save();
+      render();
+    }
+  }
+  sosEntryId = null;
+}
+
+function toggleSosToolDetail(id) {
+  sosOpenTools[id] = !sosOpenTools[id];
+  renderSosModal();
+}
+
+function markToolUsed(id) {
+  if (sosViewedToolIds.has(id)) {
+    sosViewedToolIds.delete(id);
+    delete sosFollowups[id];
+  } else {
+    sosViewedToolIds.add(id);
+    sosFollowups[id] = { mood: null, note: '' };
+  }
+  renderSosModal();
+}
+
+function updateFollowupMood(id, val) {
+  if (!sosFollowups[id]) sosFollowups[id] = { mood: null, note: '' };
+  sosFollowups[id].mood = parseInt(val);
+
+  const { emoji, desc } = moodInfo(val);
+  const emojiEl = document.getElementById('followup-emoji-' + id);
+  const descEl = document.getElementById('followup-desc-' + id);
+  const valEl = document.getElementById('followup-val-' + id);
+  if (emojiEl) emojiEl.textContent = emoji;
+  if (descEl) descEl.textContent = desc;
+  if (valEl) valEl.textContent = val + ' / 10';
+}
+
+function updateFollowupNote(id, val) {
+  if (!sosFollowups[id]) sosFollowups[id] = { mood: null, note: '' };
+  sosFollowups[id].note = val;
+}
+
+const TAG_GROUPS = {
+  vuln: {
+    label: 'Feeling vulnerable',
+    tags: ['Poor sleep / tired', 'Hungry or under-fed', 'Physically unwell', 'Already stressed before this', 'Overstimulated (noise, crowd, screens)']
+  },
+  trigger: {
+    label: 'What happened',
+    tags: ['Conflict or tension with someone', 'Felt rejected, dismissed, or criticized', 'Felt left out or disconnected', 'Urge to seek reassurance or check in', 'Change in plans or routine', 'Something outside my control', 'Physical sensation or body cue', 'Not sure / just logging']
+  },
+  positive: {
+    label: 'Positive / protective',
+    tags: ['Felt calm or content', 'Connected with someone', 'Slept well / well-rested', 'Did something enjoyable', 'Took care of myself', 'Accomplished something', 'Felt grounded / in control']
+  }
+};
+
+let openGroups = {};
+
+function tagGroupOf(tag) {
+  for (const key in TAG_GROUPS) {
+    if (TAG_GROUPS[key].tags.includes(tag)) return key;
+  }
+  return null;
+}
+
+let entries = [];
+let activeFilter = '';
+let selectedTags = [];
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    entries = raw ? JSON.parse(raw) : [];
+  } catch(e) { entries = []; }
+  render();
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch(e) {}
+}
+
+function moodInfo(v) {
+  v = parseInt(v);
+  if (v <= 2) return { emoji: '😔', desc: 'Very low' };
+  if (v <= 4) return { emoji: '😟', desc: 'Low' };
+  if (v === 5) return { emoji: '😐', desc: 'Neutral' };
+  if (v <= 7) return { emoji: '😬', desc: 'Elevated' };
+  if (v <= 9) return { emoji: '😰', desc: 'High distress' };
+  return { emoji: '🔴', desc: 'Crisis level' };
+}
+
+function updateMood(v) {
+  const { emoji, desc } = moodInfo(v);
+  document.getElementById('mood-emoji').textContent = emoji;
+  document.getElementById('mood-desc').textContent = desc;
+  document.getElementById('mood-val').textContent = v + ' / 10';
+}
+
+function renderTagInput() {
+  const container = document.getElementById('tag-groups');
+  container.innerHTML = Object.keys(TAG_GROUPS).map(groupKey => {
+    const group = TAG_GROUPS[groupKey];
+    const count = group.tags.filter(t => selectedTags.includes(t)).length;
+    const isOpen = !!openGroups[groupKey];
+    const chips = group.tags.map(tag => {
+      const active = selectedTags.includes(tag);
+      return `<button type="button" class="tag-chip ${groupKey} ${active ? 'active' : ''}" onclick="toggleTag('${tag.replace(/'/g, "\\'")}')">${tag}</button>`;
+    }).join('');
+    return `<div class="tag-group ${isOpen ? 'open' : ''}">
+      <button type="button" class="tag-group-header" onclick="toggleGroup('${groupKey}')">
+        <span class="tag-group-header-left">
+          <span class="tag-group-dot ${groupKey}"></span>
+          ${group.label}
+          ${count > 0 ? `<span class="tag-group-count">${count}</span>` : ''}
+        </span>
+        <span class="tag-group-chevron">▾</span>
+      </button>
+      <div class="tag-grid">${chips}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleGroup(groupKey) {
+  openGroups[groupKey] = !openGroups[groupKey];
+  renderTagInput();
+}
+
+function toggleTag(tag) {
+  const idx = selectedTags.indexOf(tag);
+  if (idx === -1) selectedTags.push(tag); else selectedTags.splice(idx, 1);
+  renderTagInput();
+}
+
+function renderFilterRow() {
+  const row = document.getElementById('filter-row');
+  const allTags = [].concat(...Object.values(TAG_GROUPS).map(g => g.tags));
+  const allBtn = `<button class="filter-chip ${activeFilter === '' ? 'active' : ''}" onclick="setFilter('')" data-filter="">All</button>`;
+  const tagBtns = allTags.map(tag => {
+    const groupKey = tagGroupOf(tag);
+    return `<button class="filter-chip ${groupKey} ${activeFilter === tag ? 'active' : ''}" onclick="setFilter('${tag.replace(/'/g, "\\'")}')" data-filter="${tag}">${tag}</button>`;
+  }).join('');
+  row.innerHTML = allBtn + tagBtns;
+}
+
+function saveEntry(isSos) {
+  const mood = parseInt(document.getElementById('mood-slider').value);
+  const note = document.getElementById('note-input').value.trim();
+
+  const newEntry = { id: Date.now(), timestamp: new Date().toISOString(), mood, tags: selectedTags.slice(), note: note || null };
+  entries.unshift(newEntry);
+  save();
+
+  document.getElementById('note-input').value = '';
+  selectedTags = [];
+  renderTagInput();
+  document.getElementById('mood-slider').value = 5;
+  updateMood(5);
+
+  const shouldShowSos = isSos || mood === 1;
+
+  if (!shouldShowSos) {
+    const msg = document.getElementById('saved-msg');
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 2000);
+  }
+
+  render();
+
+  if (shouldShowSos) openSosModal(mood, newEntry.id);
+}
+
+function formatTime(iso) {
+  return new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  renderFilterRow();
+  render();
+}
+
+function render() {
+  const list = document.getElementById('entries-list');
+  const filtered = activeFilter ? entries.filter(e => (e.tags || []).includes(activeFilter)) : entries;
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">' + (activeFilter ? 'No entries with this tag.' : 'No entries yet.') + '</div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(e => {
+    const { emoji, desc } = moodInfo(e.mood);
+    const tagHtml = (e.tags || []).map(tag => {
+      const groupKey = tagGroupOf(tag);
+      return `<span class="entry-tag ${groupKey || ''}">${tag}</span>`;
+    }).join('');
+    const sosHtml = (e.sosTools && e.sosTools.length)
+      ? `<div class="entry-sos">🆘 Used: ${e.sosTools.map(t => {
+          let line = t.name;
+          if (t.afterMood != null) line += ` (after: ${t.afterMood}/10)`;
+          return line;
+        }).join(', ')}</div>${e.sosTools.filter(t => t.afterNote).map(t =>
+          `<div class="entry-sos-note">"${t.afterNote}" — ${t.name}</div>`
+        ).join('')}`
+      : '';
+    return `<div class="entry">
+      <div class="entry-top">
+        <div class="entry-left">
+          <span class="entry-mood">${emoji} ${e.mood}/10 — ${desc}</span>
+          ${tagHtml}
+        </div>
+        <span class="entry-time">${formatTime(e.timestamp)}</span>
+      </div>
+      ${e.note ? `<div class="entry-note">${e.note}</div>` : ''}
+      ${sosHtml}
+    </div>`;
+  }).join('');
+}
+
+function clearLog() {
+  if (!confirm('Clear all entries? This cannot be undone, and your log only exists in this browser. Export first if you want to keep a copy.')) return;
+  entries = [];
+  save();
+  render();
+}
+
+function exportLog() {
+  if (!entries.length) { alert('Nothing to export yet.'); return; }
+  const lines = ['Moment Log Export', '=================', ''];
+  entries.forEach(e => {
+    const { desc } = moodInfo(e.mood);
+    lines.push(formatTime(e.timestamp));
+    lines.push('Mood: ' + e.mood + '/10 — ' + desc);
+    if (e.tags && e.tags.length) lines.push('Tags: ' + e.tags.join(', '));
+    if (e.sosTools && e.sosTools.length) {
+      e.sosTools.forEach(t => {
+        let line = 'SOS tool used: ' + t.name;
+        if (t.afterMood != null) line += ' (mood after: ' + t.afterMood + '/10)';
+        lines.push(line);
+        if (t.afterNote) lines.push('  Note: ' + t.afterNote);
+      });
+    }
+    if (e.note) lines.push('Note: ' + e.note);
+    lines.push('');
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'moment-log-' + new Date().toISOString().slice(0,10) + '.txt';
+  a.click();
+}
+
+const INSTALL_BANNER_KEY = 'moment_log_install_banner_v1';
+const INSTALL_SNOOZE_DAYS = 2;
+let deferredInstallPrompt = null;
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function isIos() {
+  return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+}
+
+function getInstallBannerState() {
+  try {
+    const raw = localStorage.getItem(INSTALL_BANNER_KEY);
+    return raw ? JSON.parse(raw) : { dismissedAt: null };
+  } catch(e) { return { dismissedAt: null }; }
+}
+
+function setInstallBannerState(state) {
+  try { localStorage.setItem(INSTALL_BANNER_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function shouldShowInstallBanner() {
+  if (isStandalone()) return false;
+  const state = getInstallBannerState();
+  if (!state.dismissedAt) return true;
+  const daysSince = (Date.now() - state.dismissedAt) / (1000 * 60 * 60 * 24);
+  return daysSince >= INSTALL_SNOOZE_DAYS;
+}
+
+function dismissInstallBanner() {
+  setInstallBannerState({ dismissedAt: Date.now() });
+  document.getElementById('install-banner').classList.remove('visible');
+}
+
+function handleInstallAction() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.finally(() => {
+      deferredInstallPrompt = null;
+      dismissInstallBanner();
+    });
+  } else {
+    dismissInstallBanner();
+  }
+}
+
+function initInstallBanner() {
+  if (!shouldShowInstallBanner()) return;
+
+  const banner = document.getElementById('install-banner');
+  const titleEl = document.getElementById('install-banner-title');
+  const detailEl = document.getElementById('install-banner-detail');
+  const actionBtn = document.getElementById('install-banner-action');
+
+  if (isIos()) {
+    titleEl.textContent = 'Protect your data: add to home screen';
+    detailEl.textContent = 'Your log lives only in this browser. Tap the share icon, then "Add to Home Screen," so clearing browser data doesn\'t erase it.';
+    actionBtn.textContent = 'Got it';
+    banner.classList.add('visible');
+  } else {
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      titleEl.textContent = 'Protect your data: add to home screen';
+      detailEl.textContent = 'Your log lives only in this browser. Installing keeps it safer from accidental data clearing.';
+      actionBtn.textContent = 'Add';
+      banner.classList.add('visible');
+    });
+  }
+}
+
+const DESKTOP_BANNER_KEY = 'moment_log_desktop_banner_v1';
+
+function isLikelyDesktop() {
+  const noTouch = window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(pointer: coarse)').matches;
+  const wideViewport = window.innerWidth >= 900;
+  return noTouch && wideViewport;
+}
+
+function dismissDesktopBanner() {
+  try { localStorage.setItem(DESKTOP_BANNER_KEY, '1'); } catch(e) {}
+  document.getElementById('desktop-banner').classList.remove('visible');
+}
+
+function initDesktopBanner() {
+  let dismissed = false;
+  try { dismissed = localStorage.getItem(DESKTOP_BANNER_KEY) === '1'; } catch(e) {}
+  if (dismissed) return;
+  if (!isLikelyDesktop()) return;
+  document.getElementById('desktop-banner').classList.add('visible');
+}
+
+renderTagInput();
+renderFilterRow();
+load();
+loadToolkit();
+renderToolkit();
+renderAboutSections();
+initInstallBanner();
+initDesktopBanner();
+</script>
+</body>
+</html>
